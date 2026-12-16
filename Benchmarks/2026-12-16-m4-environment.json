@@ -1,0 +1,354 @@
+{
+  "source": "f4a3bdba3efbeabfe73c9142e25ecf8357ef77e5",
+  "pool": {
+    "baseline": {
+      "logSHA256": "e508470283d82840fbf7298c3f88c2eac80ebf676377f94b22f0edc3842ef772",
+      "executableSHA256": "ce231dbd5d32453d2b5633b81a5584c7c420b93847fcd6e1f06d92688c3eda5e",
+      "start": "2026-12-16T20:12:35Z",
+      "end": "2026-12-16T20:16:34Z",
+      "heights": [
+        1939684,
+        1939684,
+        1939685,
+        1939685,
+        1939686
+      ],
+      "finalFields": {
+        "average_hashrate": "14972222.00905629",
+        "dataset_activations_total": "4",
+        "dataset_bytes": "7635660480",
+        "dataset_cold_build_wall_seconds_total": "101.345995916",
+        "dataset_cold_builds_cancelled_total": "1",
+        "dataset_cold_builds_completed_total": "2",
+        "effective_hashrate": "8605058.151053594",
+        "elapsed_seconds": "238.9591679573059",
+        "nonces": "2056257536",
+        "protocol_errors": "0",
+        "reconnects": "0",
+        "search_seconds": "137.33816762510105",
+        "shares_accepted": "0",
+        "shares_expected": "0.11781978607349185",
+        "shares_rejected": "0",
+        "shares_stale": "0",
+        "shares_submitted": "0",
+        "soc_temperature_session_peak_celsius": "72.1910400390625",
+        "thermal_state": "nominal"
+      }
+    },
+    "candidate": {
+      "logSHA256": "d3869d0c8950114971f8fde26efbd2d4a459dcf78b469e94d84ad4dfb6c93725",
+      "executableSHA256": "a490fac5ccc3b72f60ac604cb8c5162d3bc404a19a38723f0e1046c07822fda9",
+      "start": "2026-12-16T20:17:25Z",
+      "end": "2026-12-16T20:23:26Z",
+      "heights": [
+        1939686,
+        1939687,
+        1939687,
+        1939688
+      ],
+      "finalFields": {
+        "average_hashrate": "14929934.69009019",
+        "dataset_activations_total": "3",
+        "dataset_bytes": "7635660480",
+        "dataset_cold_build_wall_seconds_total": "73.974693543",
+        "dataset_cold_builds_cancelled_total": "1",
+        "dataset_cold_builds_completed_total": "2",
+        "effective_hashrate": "11855872.983185517",
+        "elapsed_seconds": "360.58452701568604",
+        "nonces": "4275044352",
+        "protocol_errors": "0",
+        "reconnects": "0",
+        "search_seconds": "286.34045899997",
+        "shares_accepted": "1",
+        "shares_expected": "0.24495220184682623",
+        "shares_rejected": "0",
+        "shares_stale": "0",
+        "shares_submitted": "1",
+        "soc_temperature_session_peak_celsius": "70.19206237792969",
+        "system_compressor_bytes": "2630483968",
+        "system_compressor_bytes_start": "2665594880",
+        "system_low_power_mode": "false",
+        "system_low_power_mode_changed": "false",
+        "system_low_power_mode_start": "false",
+        "system_memory_pressure": "normal",
+        "system_peak_memory_pressure": "normal",
+        "system_peak_swap_used_bytes": "447938560",
+        "system_power_source": "AC Power",
+        "system_power_source_changed": "false",
+        "system_power_source_start": "AC Power",
+        "system_samples": "362",
+        "system_swap_delta_bytes": "0",
+        "system_swap_used_bytes": "447938560",
+        "system_swap_used_bytes_start": "447938560",
+        "thermal_state": "nominal"
+      }
+    }
+  },
+  "campaign": [
+    {
+      "variant": "single",
+      "round": 1,
+      "order": 1,
+      "prebuild": "off",
+      "dataset_bytes": 7635660480,
+      "recommended_working_set_bytes": 26800603136,
+      "active_hashrate": 14811618.419152163,
+      "effective_hashrate": 6974574.108391624,
+      "session": {
+        "latest": {
+          "compressorBytes": 2612559872,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 66,
+        "start": {
+          "compressorBytes": 2613592064,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search": {
+        "latest": {
+          "compressorBytes": 2612559872,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 32,
+        "start": {
+          "compressorBytes": 2613116928,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search_swap_delta_bytes": 0,
+      "startCelsius": 49.40277099609375,
+      "peakCelsius": 64.43502807617188,
+      "nonces": 445644800,
+      "datasetBuildSeconds": 33.630738459,
+      "searchSeconds": 30.08751558329095,
+      "prefetchBuildsCompleted": 0,
+      "prefetchBuildsCancelled": 0,
+      "logSHA256": "385a5b5bfb32ca73ea3ac1e2cdf5026de8bd05ef5522dd8733c1097a752c4537"
+    },
+    {
+      "variant": "overlap",
+      "round": 1,
+      "order": 2,
+      "prebuild": "on",
+      "dataset_bytes": 7635660480,
+      "recommended_working_set_bytes": 26800603136,
+      "active_hashrate": 2982688.1680547795,
+      "effective_hashrate": 1394669.3106568812,
+      "session": {
+        "latest": {
+          "compressorBytes": 3620929536,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 66,
+        "start": {
+          "compressorBytes": 2612527104,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search": {
+        "latest": {
+          "compressorBytes": 3620929536,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 32,
+        "start": {
+          "compressorBytes": 2612314112,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search_swap_delta_bytes": 0,
+      "startCelsius": 49.72261047363281,
+      "peakCelsius": 72.5108642578125,
+      "nonces": 89325568,
+      "datasetBuildSeconds": 33.641535709,
+      "searchSeconds": 29.948007625032915,
+      "prefetchBuildsCompleted": 0,
+      "prefetchBuildsCancelled": 1,
+      "logSHA256": "ebe016a131c8358cdbb5c8e27c2b4ba83ddb0f140cea372729e7568787d6ac15"
+    },
+    {
+      "variant": "overlap",
+      "round": 2,
+      "order": 3,
+      "prebuild": "on",
+      "dataset_bytes": 7635660480,
+      "recommended_working_set_bytes": 26800603136,
+      "active_hashrate": 2700923.5397234675,
+      "effective_hashrate": 1261595.219707348,
+      "session": {
+        "latest": {
+          "compressorBytes": 3483828224,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 66,
+        "start": {
+          "compressorBytes": 3602857984,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search": {
+        "latest": {
+          "compressorBytes": 3483828224,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 32,
+        "start": {
+          "compressorBytes": 3534372864,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search_swap_delta_bytes": 0,
+      "startCelsius": 49.32281494140625,
+      "peakCelsius": 74.82968139648438,
+      "nonces": 80936960,
+      "datasetBuildSeconds": 33.737403,
+      "searchSeconds": 29.966401791694807,
+      "prefetchBuildsCompleted": 0,
+      "prefetchBuildsCancelled": 1,
+      "logSHA256": "9738fd99f010eda7ae7952aa6def5a1821cb4effbb74a1777ffe0e795d9f4c58"
+    },
+    {
+      "variant": "single",
+      "round": 2,
+      "order": 4,
+      "prebuild": "off",
+      "dataset_bytes": 7635660480,
+      "recommended_working_set_bytes": 26800603136,
+      "active_hashrate": 15004774.999114266,
+      "effective_hashrate": 7064967.25122931,
+      "session": {
+        "latest": {
+          "compressorBytes": 3464331264,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 66,
+        "start": {
+          "compressorBytes": 3475193856,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search": {
+        "latest": {
+          "compressorBytes": 3464331264,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        },
+        "lowPowerModeChanged": false,
+        "peakPressure": "normal",
+        "peakSwapUsedBytes": 447938560,
+        "powerSourceChanged": false,
+        "samples": 32,
+        "start": {
+          "compressorBytes": 3473063936,
+          "lowPowerMode": false,
+          "powerSource": "AC Power",
+          "pressure": "normal",
+          "swapUsedBytes": 447938560
+        }
+      },
+      "search_swap_delta_bytes": 0,
+      "startCelsius": 49.40277099609375,
+      "peakCelsius": 65.4744873046875,
+      "nonces": 450887680,
+      "datasetBuildSeconds": 33.594692709,
+      "searchSeconds": 30.04961287500919,
+      "prefetchBuildsCompleted": 0,
+      "prefetchBuildsCancelled": 0,
+      "logSHA256": "4209b5c325418a3552df8b1b6565a55053b937d73fdf61e5bba420f34071582f"
+    }
+  ],
+  "results.jsonlSHA256": "342c88208c12e52ce94f4b4cf6aef90fdc96e807bfbd5281de0b0e0e46d31111",
+  "environment.jsonlSHA256": "bb84a1cec20594b8a5b5c956dbe94c2f9a5992d21783dd32aa31f94f2e0f501d",
+  "summary.jsonSHA256": "915a38087991200ee6823b5583b37d2ffd916ab144a361d5c7e1f18d51f5d9db",
+  "packagedSmoke": {
+    "logSHA256": "f601a585fbf239819d2856524acd48537bab85d5d9591e46ee81d112e9bf7ff3",
+    "executableSHA256": "a99993ed5e32025c1a57ccfa7d0a9755270d0123337b783811d938ef69fc02bd",
+    "start": "2026-12-16T20:34:35Z",
+    "end": "2026-12-16T20:36:51Z",
+    "prebuild": "auto",
+    "finalFields": {
+      "elapsed_seconds": "135.24215400218964",
+      "dataset_prefetched_activations_total": "1",
+      "dataset_prefetch_wait_seconds_total": "9.6394595",
+      "system_peak_memory_pressure": "normal",
+      "system_swap_delta_bytes": "0",
+      "system_samples": "137",
+      "shares_submitted": "0",
+      "protocol_errors": "0",
+      "reconnects": "0"
+    }
+  }
+}

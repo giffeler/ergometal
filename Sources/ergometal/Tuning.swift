@@ -81,7 +81,8 @@ enum CLITuning {
         datasetKernel: DatasetKernel,
         datasetScheduling: DatasetScheduling,
         searchKernel: SearchKernel,
-        forceRefresh: Bool = false
+        forceRefresh: Bool = false,
+        validateDevice: (MetalDeviceInfo) throws -> Void = { _ in }
     ) throws -> CLITuningResolution {
         let requestedMode = try mode(from: args)
         let mode: AutotuneMode = forceRefresh ? .refresh : requestedMode
@@ -96,6 +97,7 @@ enum CLITuning {
             datasetKernel: datasetKernel,
             datasetScheduling: datasetScheduling,
             searchKernel: searchKernel)
+        try validateDevice(probe.info)
         let fingerprint = fingerprint(for: probe.info)
         try validate(overrides: overrides, fingerprint: fingerprint)
         let cacheURL = cacheURL(from: args)

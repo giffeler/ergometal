@@ -44,6 +44,11 @@ fi
 print -r -- '{"event":"stub"}' > "$stats_file"
 
 print -r -- '{
+  "searchEnvironment": {
+    "start": {"swapUsedBytes": 512},
+    "latest": {"swapUsedBytes": 256},
+    "peakPressure": "warning"
+  },
   "datasetBuildSeconds": 10,
   "datasetBuildGPUSeconds": 8,
   "datasetWork": {
@@ -60,8 +65,8 @@ print -r -- '{
   "averageHashrate": 100,
   "searchSeconds": 30,
   "startedAt": "2026-01-01T00:00:00Z",
-  "sampledAt": "2026-01-01T00:01:00Z",
-  "nonces": 6000,
+  "sampledAt": "2026-01-01T00:00:33Z",
+  "nonces": 3000,
   "socTemperatureSessionPeakCelsius": 70,
   "datasetActivations": 2,
   "datasetPrefetchWaits": 3

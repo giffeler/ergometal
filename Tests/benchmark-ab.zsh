@@ -17,7 +17,7 @@ BENCHMARK_ARGV_LOG=$argv_log \
   START_TEMPERATURE_CELSIUS=50 \
   GATE_TIMEOUT_SECONDS=0 \
   $repository/Scripts/benchmark-ab.zsh "$output" 6 \
-    'tg64:--threadgroup-size 64' \
+    'tg64:--threadgroup-size 64 --prebuild off' \
     'default:' \
     'flag:--json' 2> $temporary/stderr.log
 
@@ -72,8 +72,8 @@ jq -e '
     and .prefetch_gpu_median == 5
     and .effective_hashrate_median == 90
     and .active_hashrate_median == 100
-    and .search_duty_median == 0.5
-    and .nonces_median == 6000
+    and .search_duty_median == 0.9
+    and .nonces_median == 3000
     and .peak_temperature_median == 70
     and .dataset_activations_median == 2
     and .prefetch_waits_median == 3
@@ -90,5 +90,13 @@ jq -e '
           . as $base
           | $summary | (has($base + "_minimum") and has($base + "_maximum")))))
 ' "$output/summary.json" >/dev/null
+
+jq -s -e '
+  length == 18
+  and all(.[]; .prebuild == (if .variant == "tg64" then "off" else "on" end)
+    and .search.peakPressure == "warning"
+    and .search_swap_delta_bytes == -256
+    and .session == null)
+' "$output/environment.jsonl" >/dev/null
 
 print 'benchmark-ab test passed'

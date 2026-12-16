@@ -469,3 +469,71 @@ struct StatisticsTests {
         #expect(line.contains("shares=15/0"))
     }
 }
+
+struct RunEnvironmentTests {
+    private func reading(_ flag: Int32, _ swap: UInt64?, _ power: String? = "AC Power",
+                         low: Bool = false) -> EnvironmentReading {
+        EnvironmentReading(pressure: .init(flag: flag), swapUsedBytes: swap,
+                           compressorBytes: nil, powerSource: power, lowPowerMode: low)
+    }
+
+    @Test func pressureUsesDispatchFlagsAndRetainsTransientPeaks() {
+        var window = RunEnvironment(reading(1, 200))
+        #expect(window.peakPressure == .normal)
+        window.record(reading(2, 350))
+        window.record(reading(1, 180))
+        #expect(window.peakPressure == .warning)
+        window.record(reading(4, 250))
+        window.record(reading(2, 100))
+        #expect(window.peakPressure == .critical)
+        #expect(window.latest.pressure == .warning)
+        #expect(window.peakSwapUsedBytes == 350)
+        #expect(window.fields["swap_delta_bytes"] == "-100")
+        #expect(window.samples == 5)
+    }
+
+    @Test func unavailableCountersAreNotReportedAsZero() {
+        var window = RunEnvironment(reading(0, nil, nil))
+        #expect(window.fields["peak_memory_pressure"] == nil)
+        #expect(window.fields["peak_swap_used_bytes"] == nil)
+        window.record(reading(3, 10))
+        #expect(window.fields["swap_delta_bytes"] == nil)
+        #expect(window.fields["memory_pressure"] == nil)
+        #expect(window.fields["compressor_bytes"] == nil)
+        #expect(window.fields["power_source_start"] == nil)
+    }
+
+    @Test func powerTransitionsSurviveReturnToInitialState() {
+        var window = RunEnvironment(reading(1, 0))
+        window.record(reading(1, 0, "Battery Power", low: true))
+        window.record(reading(1, 0))
+        #expect(window.powerSourceChanged)
+        #expect(window.lowPowerModeChanged)
+        #expect(window.latest.lowPowerMode == false)
+    }
+
+    @Test func searchAndSessionUseIndependentBaselinesAndRoundTrip() throws {
+        let store = StatisticsStore(mode: .benchmark)
+        store.recordEnvironment(reading(4, 100))
+        store.recordEnvironment(reading(1, 500), beginSearch: true)
+        store.recordEnvironment(reading(2, 420))
+        let snapshot = store.snapshot()
+        let decoded = try JSONDecoder().decode(MinerSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded.environment?.samples == 3)
+        #expect(decoded.searchEnvironment?.samples == 2)
+        #expect(decoded.eventFields["system_peak_memory_pressure"] == "critical")
+        #expect(decoded.eventFields["search_system_peak_memory_pressure"] == "warning")
+        #expect(decoded.eventFields["system_swap_delta_bytes"] == "320")
+        #expect(decoded.eventFields["search_system_swap_delta_bytes"] == "-80")
+    }
+
+    @Test func miningAndLegacySnapshotsHaveNoSyntheticSearchWindow() throws {
+        let store = StatisticsStore(mode: .mining)
+        let oldData = try JSONEncoder().encode(store.snapshot())
+        let old = try JSONDecoder().decode(MinerSnapshot.self, from: oldData)
+        #expect(old.environment == nil)
+        store.recordEnvironment(reading(1, 0))
+        #expect(store.snapshot().searchEnvironment == nil)
+        #expect(store.snapshot().eventFields["system_swap_delta_bytes"] == "0")
+    }
+}

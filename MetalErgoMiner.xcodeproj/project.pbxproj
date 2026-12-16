@@ -43,6 +43,7 @@
 		E5AF378BF5223C7C5238EB73 /* MiningCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F365F059EFEA3210BEA5702 /* MiningCoordinator.swift */; };
 		F9ADAFD9F107EE7BF6B13691 /* AutolykosKernels.metal in Sources */ = {isa = PBXBuildFile; fileRef = C832EFD7220872A528987BC7 /* AutolykosKernels.metal */; };
 		FCEFD123D44E435715FC8FE9 /* PerformanceTuning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A80D85362A0B751E61E88C1 /* PerformanceTuning.swift */; };
+		FF635D0B1FE2CE33A0C18D1E /* RunEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFF29725DA927E89AA9BEF3A /* RunEnvironment.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -87,6 +88,7 @@
 		9A80D85362A0B751E61E88C1 /* PerformanceTuning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceTuning.swift; sourceTree = "<group>"; };
 		9B25F9AC969607EED7D53F37 /* Autolykos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Autolykos.swift; sourceTree = "<group>"; };
 		A46F3409188AE734F1054A1E /* Tuning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tuning.swift; sourceTree = "<group>"; };
+		AFF29725DA927E89AA9BEF3A /* RunEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunEnvironment.swift; sourceTree = "<group>"; };
 		B08236D4687A9E76662A3FE2 /* libMetalErgoCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libMetalErgoCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		B68AD6566AEDE4AE53B13B7F /* ergometal */ = {isa = PBXFileReference; includeInIndex = 0; path = ergometal; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE0C5E5A0351953DF0CF6458 /* SearchStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchStatistics.swift; sourceTree = "<group>"; };
@@ -164,6 +166,7 @@
 				6094919297E34AE8C8B57313 /* MetalSolver.swift */,
 				8D13F7971385166397D3B7D5 /* MinerStatusLineFormatter.swift */,
 				9A80D85362A0B751E61E88C1 /* PerformanceTuning.swift */,
+				AFF29725DA927E89AA9BEF3A /* RunEnvironment.swift */,
 				303DDB16A73D46898E0F7F3C /* Statistics.swift */,
 				21AFFD8D84F87585AD3EC95B /* StatisticsHTTPServer.swift */,
 				CD01266E7B9A5D18A424C76E /* Stratum.swift */,
@@ -393,6 +396,7 @@
 				AD834C0F218B93356C32188F /* MetalSolver.swift in Sources */,
 				95BD076494F804629E9FC67A /* MinerStatusLineFormatter.swift in Sources */,
 				FCEFD123D44E435715FC8FE9 /* PerformanceTuning.swift in Sources */,
+				FF635D0B1FE2CE33A0C18D1E /* RunEnvironment.swift in Sources */,
 				BF0819C0CF3E86A15361A9F8 /* Statistics.swift in Sources */,
 				15A0CE51820EF7EC92404956 /* StatisticsHTTPServer.swift in Sources */,
 				99D287999C8E48F4218A81F2 /* Stratum.swift in Sources */,

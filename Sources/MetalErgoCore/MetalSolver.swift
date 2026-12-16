@@ -8,6 +8,7 @@ public enum MetalSolverError: Error, LocalizedError {
     case functionMissing(String)
     case pipeline(String)
     case allocation(bytes: UInt64, available: UInt64)
+    case bufferLimit(bytes: UInt64, maximum: UInt64)
     case commandEncoding
     case invalidHeight(Int)
     case invalidNonceCount(Int)
@@ -28,6 +29,8 @@ public enum MetalSolverError: Error, LocalizedError {
         case .pipeline(let message): return "Metal pipeline creation failed: \(message)"
         case .allocation(let bytes, let available):
             return "Autolykos dataset needs \(bytes) bytes plus headroom; recommended working set is \(available) bytes"
+        case .bufferLimit(let bytes, let maximum):
+            return "Autolykos dataset needs a \(bytes)-byte buffer, Metal allows \(maximum) bytes per buffer"
         case .commandEncoding: return "Could not create a Metal command buffer or encoder"
         case .invalidHeight(let height): return "Height must fit an unsigned 32-bit value, got \(height)"
         case .invalidNonceCount(let count): return "Nonce count must be positive, got \(count)"
@@ -87,6 +90,41 @@ public struct MetalDeviceInfo: Codable, Sendable {
         self.buildPipelineMaxThreads = buildPipelineMaxThreads
         self.searchThreadExecutionWidth = searchThreadExecutionWidth
         self.buildThreadExecutionWidth = buildThreadExecutionWidth
+    }
+
+    /// Check both heights before spending GPU time on an unusable cold build.
+    public func validateDatasetCapacity(height: Int, tableSize: Int? = nil, prebuild: Bool) throws {
+        guard UInt32(exactly: height) != nil, !prebuild || height < Int(UInt32.max) else {
+            throw MetalSolverError.invalidHeight(height)
+        }
+        if let tableSize, tableSize <= 0 || UInt32(exactly: tableSize) == nil {
+            throw AutolykosError.invalidTableSize(tableSize)
+        }
+        func bytes(at height: Int) -> UInt64 {
+            tableSize.map { UInt64($0) * 32 } ?? AutolykosV2.datasetBytes(height: height)
+        }
+        var buffers = [bytes(at: height)]
+        if prebuild { buffers.append(bytes(at: height + 1)) }
+        try validateWorkingSet(bytes: buffers)
+    }
+
+    fileprivate func validateWorkingSet(bytes values: [UInt64]) throws {
+        var total: UInt64 = 0
+        for value in values {
+            guard value <= maxBufferBytes else {
+                throw MetalSolverError.bufferLimit(bytes: value, maximum: maxBufferBytes)
+            }
+            let (sum, overflow) = total.addingReportingOverflow(value)
+            guard !overflow else {
+                throw MetalSolverError.allocation(bytes: .max, available: recommendedWorkingSetBytes)
+            }
+            total = sum
+        }
+        let headroom = max(UInt64(512 * 1024 * 1024), total / 10)
+        let (required, overflow) = total.addingReportingOverflow(headroom)
+        guard !overflow, required <= recommendedWorkingSetBytes else {
+            throw MetalSolverError.allocation(bytes: total, available: recommendedWorkingSetBytes)
+        }
     }
 }
 
@@ -729,7 +767,7 @@ public final class MetalAutolykosSolver: @unchecked Sendable {
         if let reusable {
             slot = reusable
         } else {
-            try validateWorkingSet(bytes: [spec.bytes])
+            try info.validateWorkingSet(bytes: [spec.bytes])
             guard let buffer = device.makeBuffer(length: Int(spec.bytes), options: .storageModePrivate)
             else { throw MetalSolverError.allocation(bytes: spec.bytes, available: info.recommendedWorkingSetBytes) }
             slot = DatasetSlot(spec: spec, buffer: buffer)
@@ -790,7 +828,7 @@ public final class MetalAutolykosSolver: @unchecked Sendable {
         let activeBytes = activeDataset?.spec.bytes ?? 0
         state.unlock()
 
-        try validateWorkingSet(bytes: [activeBytes, spec.bytes].filter { $0 > 0 })
+        try info.validateWorkingSet(bytes: [activeBytes, spec.bytes].filter { $0 > 0 })
         guard let buffer = device.makeBuffer(length: Int(spec.bytes), options: .storageModePrivate)
         else { throw MetalSolverError.allocation(bytes: activeBytes + spec.bytes, available: info.recommendedWorkingSetBytes) }
         let task = DatasetPrefetchTask(slot: DatasetSlot(spec: spec, buffer: buffer))
@@ -1040,22 +1078,6 @@ public final class MetalAutolykosSolver: @unchecked Sendable {
             tableSize: tableSize,
             bytes: bytes,
             searchModulo: SearchModuloParameters(tableSize: UInt32(tableSize)))
-    }
-
-    private func validateWorkingSet(bytes values: [UInt64]) throws {
-        var total: UInt64 = 0
-        for value in values {
-            let (sum, overflow) = total.addingReportingOverflow(value)
-            guard !overflow else {
-                throw MetalSolverError.allocation(bytes: .max, available: info.recommendedWorkingSetBytes)
-            }
-            total = sum
-        }
-        let headroom = max(UInt64(512 * 1024 * 1024), total / 10)
-        let (required, overflow) = total.addingReportingOverflow(headroom)
-        guard !overflow, required <= info.recommendedWorkingSetBytes else {
-            throw MetalSolverError.allocation(bytes: total, available: info.recommendedWorkingSetBytes)
-        }
     }
 
     private func takePrefetchedDataset(

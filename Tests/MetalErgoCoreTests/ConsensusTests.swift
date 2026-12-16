@@ -444,3 +444,48 @@ struct ConsensusTests {
         #expect(try solver.datasetElements(at: indices) == (try indices.map { try AutolykosV2.datasetElement(index: $0, height: 614_401) }))
     }
 }
+
+struct DatasetCapacityTests {
+    private func device(_ budget: UInt64, buffer: UInt64 = .max) -> MetalDeviceInfo {
+        MetalDeviceInfo(name: "Synthetic", registryID: 0, recommendedWorkingSetBytes: budget,
+                        maxBufferBytes: buffer, unifiedMemory: true,
+                        searchPipelineMaxThreads: nil, buildPipelineMaxThreads: nil)
+    }
+
+    @Test func referencePairUsesTenPercentHeadroom() throws {
+        let exact: UInt64 = 15_236_693_472
+        try device(exact).validateDatasetCapacity(height: 1_841_500, prebuild: true)
+        try device(exact - 1).validateDatasetCapacity(height: 1_841_500, prebuild: false)
+        #expect(throws: MetalSolverError.self) {
+            try device(exact - 1).validateDatasetCapacity(height: 1_841_500, prebuild: true)
+        }
+    }
+
+    @Test func largerNextHeightCanExceedIndividualBufferLimit() throws {
+        let gpu = device(.max, buffer: 1 << 31)
+        try gpu.validateDatasetCapacity(height: 614_398, prebuild: true)
+        try gpu.validateDatasetCapacity(height: 614_399, prebuild: false)
+        #expect(throws: MetalSolverError.self) {
+            try gpu.validateDatasetCapacity(height: 614_399, prebuild: true)
+        }
+    }
+
+    @Test func smallOverrideUsesBothBuffersAndMinimumReserve() throws {
+        let budget: UInt64 = (512 << 20) + 2 * 1_024 * 32
+        try device(budget).validateDatasetCapacity(height: 614_399, tableSize: 1_024, prebuild: true)
+        #expect(throws: MetalSolverError.self) {
+            try device(budget - 1).validateDatasetCapacity(height: 614_399, tableSize: 1_024, prebuild: true)
+        }
+    }
+
+    @Test func invalidHeightAndOverrideFailWithoutAllocating() throws {
+        let gpu = device(.max)
+        try gpu.validateDatasetCapacity(height: Int(UInt32.max), prebuild: false)
+        #expect(throws: MetalSolverError.self) {
+            try gpu.validateDatasetCapacity(height: Int(UInt32.max), prebuild: true)
+        }
+        #expect(throws: AutolykosError.self) {
+            try gpu.validateDatasetCapacity(height: 1, tableSize: 0, prebuild: false)
+        }
+    }
+}

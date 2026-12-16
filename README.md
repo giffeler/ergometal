@@ -14,7 +14,7 @@ Only a public payout address is required. Private keys and wallet seed phrases a
 
 Requirements: Xcode 27.0 with Swift 6.4, macOS 26.5 or later, and an Apple Silicon Mac. The project uses Swift 6 language mode with complete strict-concurrency checking. Builds target arm64 only; Intel Macs and universal builds are not supported.
 
-Current mainnet datasets require substantial unified memory. Mining uses one height-specific dataset; the default `--prebuild auto` strategy keeps it active while building the next height in a second buffer. It automatically falls back to a single buffer if Metal's recommended working set cannot hold both datasets plus at least 512 MB or 10% headroom.
+Current mainnet datasets require substantial unified memory. Mining uses one height-specific dataset; the default `--prebuild auto` strategy keeps it active while building the next height in a second buffer. Before building, ErgoMetal checks Metal's per-buffer limit and adds the larger of 512 MiB or 10% of the combined dataset size to the required working set. If only one buffer fits, mining with `--prebuild auto` disables prebuilding for the session. An impossible single buffer or a forced pair that exceeds those limits stops the command with an error. Benchmarks check the largest planned pair before autotuning. A successful capacity check cannot guarantee that memory pressure will stay low.
 
 If Xcode reports a missing Metal compiler, install Apple's matching component once with `xcodebuild -downloadComponent MetalToolchain`.
 
@@ -304,6 +304,54 @@ ergometal benchmark --duration 1800 --height 1841500 --height-interval 120 \
 
 The same option can be enabled in an A/B campaign with `HEIGHT_INTERVAL=120`.
 
+## Comparing Apple Silicon machines
+
+Keep the height, table size, binary and execution settings fixed. The original
+[search versus gather-only campaign](Benchmarks/2026-08-15-search-gather-ceiling-ab.md)
+used height 1,841,500. Each dataset there occupies 6.45 GiB. With prebuilding,
+the pair occupies 12.90 GiB and requires a recommended working set of at
+least 14.19 GiB. The table grows with height. At height 1,939,684 the same
+figures are 7.11, 14.22 and 15.64 GiB.
+
+Use separate series for the two workloads. With prebuilding off, the 30-second
+window measures Search after the initial build. With prebuilding on, building
+the next dataset competes for GPU resources and limits the batch size while
+the build is in progress. Compare each series with matching reports only.
+Skip the second command if the pair exceeds the device's limits.
+
+```sh
+HEIGHT=1841500 DURATION=30 WARMUP_RUNS=1 START_TEMPERATURE_CELSIUS=50 \
+  Scripts/benchmark-ab.zsh /tmp/ergo-single 4 \
+  'search:--search-kernel search --prebuild off' \
+  'gather:--search-kernel gather-only --prebuild off'
+
+HEIGHT=1841500 DURATION=30 WARMUP_RUNS=1 START_TEMPERATURE_CELSIUS=50 \
+  Scripts/benchmark-ab.zsh /tmp/ergo-overlap 4 \
+  'search:--search-kernel search --prebuild on' \
+  'gather:--search-kernel gather-only --prebuild on'
+```
+
+The driver writes one row per measured run in `environment.jsonl`, pairing
+throughput with memory and power readings. It preserves missing readings as
+unknown. Use `summary.json` for the range and median. The duty cycle uses
+effective divided by active throughput, avoiding whole-second rounding in
+the timestamps. Report interrupted runs and changes in power or memory
+conditions alongside the results.
+
+### Report template
+
+```text
+Mac model, chip, GPU cores, unified memory, Metal recommended working set
+macOS build, Xcode version, source commit, executable SHA-256
+Power source, macOS energy mode, any changes during the run
+Height, table size, profile, prebuild setting, overrides, duration, rounds
+Start and peak temperatures, gate timeouts or errors
+Search active MH/s and gather-only million nonces/s, each min / median / max
+Ratio of medians and range of paired ratios
+Per run, peak pressure, swap start / end / peak, compressor start / end
+Measurement window (session or search), summary.json SHA-256
+```
+
 ## Observability
 
 Long-running modes expose a read-only server on `127.0.0.1:4078` by default:
@@ -312,6 +360,28 @@ Long-running modes expose a read-only server on `127.0.0.1:4078` by default:
 - `/v1/devices` — Metal capability and memory limits
 - `/metrics` — Prometheus text format
 - `/healthz` — process and solver health
+
+### Memory and power
+
+Mining and benchmarks sample system conditions about once per second on a
+separate queue, independently of the JSONL reporting interval. The
+`environment` object in `/v1/status` and benchmark JSON covers the session.
+`searchEnvironment` covers the benchmark window from immediately before
+Search until queued searches drain. It excludes the first build and final
+prefetch cancellation, and includes any simulated height changes. JSONL
+samples and final events use `system_` and `search_system_` prefixes.
+
+Each window keeps its first and latest readings, sample count, peak observed
+pressure and swap usage, and flags for observed power source and Low Power
+Mode changes. Check the full energy mode in System Settings. Low Power Mode
+being off leaves Automatic and High Power indistinguishable. Memory pressure
+uses the kernel's normal, warning and critical levels. Compressor bytes count
+physical pages occupied by the compressor. Swap delta is the signed change
+in space used. Missing readings are omitted and brief spikes can fall between
+samples. These system-wide values cannot identify which buffer was paged or
+prove GPU residency.
+
+### Throughput and event history
 
 The terminal shows current, active-average, and effective wall-clock hashrate together with search duty, prebuild progress, current/session-peak temperature, expected shares, and accepted-share luck. Status and metrics also expose dataset activation, source, and prebuild progress. The server refuses non-loopback binds. `--stats-file run.jsonl` adds append-only, ISO-8601 event history. During mining, a `statistics_sample` is written every 60 seconds even while a dataset is building; `--stats-interval SECONDS` changes that cadence. Each sample and the final `session_ended` record contain cumulative nonce, timing, dataset, connection, thermal, and share counters, so a long run can be evaluated directly from the JSONL file.
 

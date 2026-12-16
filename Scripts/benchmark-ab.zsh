@@ -159,17 +159,22 @@ run_variant() {
     (( position += 1 ))
   done
 
+  # Record the effective setting even when a variant overrides the default.
+  effective+=("${variant_arguments[@]}")
+  local prebuild_index=${effective[(i)--prebuild]}
+  local prebuild=${effective[$((prebuild_index + 1))]}
   local json="$output_dir/$stem.json"
   local events="$output_dir/$stem.jsonl"
   wait_for_start_temperature
-  "$binary" "${effective[@]}" "${variant_arguments[@]}" \
+  "$binary" "${effective[@]}" \
     --stats-file "$events" > "$json"
   if [[ -n $round && -n $order ]]; then
     jq -c \
+      --arg prebuild "$prebuild" \
       --arg variant "$name" \
       --argjson round "$round" \
       --argjson order "$order" \
-      '. + {campaign_variant:$variant, campaign_round:$round, campaign_order:$order}' \
+      '. + {campaign_variant:$variant, campaign_prebuild:$prebuild, campaign_round:$round, campaign_order:$order}' \
       "$json" >> "$results"
   fi
   if (( cooldown > 0 )); then sleep "$cooldown"; fi
@@ -209,6 +214,20 @@ for (( round = 1; round <= runs; round++ )); do
   done
 done
 
+# Retain the pairing between throughput and system conditions. Missing
+# readings remain null, including when benchmarking an older executable.
+jq -c '
+  .searchEnvironment as $window
+  | {variant: .campaign_variant, round: .campaign_round, order: .campaign_order,
+     prebuild: .campaign_prebuild, dataset_bytes: .datasetBytes,
+     recommended_working_set_bytes: .device.recommendedWorkingSetBytes,
+     active_hashrate: .averageHashrate, effective_hashrate: .effectiveHashrate,
+     session: .environment, search: $window,
+     search_swap_delta_bytes:
+       (if $window.start.swapUsedBytes != null and $window.latest.swapUsedBytes != null
+        then $window.latest.swapUsedBytes - $window.start.swapUsedBytes else null end)}
+' "$results" > "$output_dir/environment.jsonl"
+
 jq -s '
   def median:
     sort
@@ -226,6 +245,7 @@ jq -s '
   group_by(.campaign_variant)
   | map(({
       variant: .[0].campaign_variant,
+      prebuild: .[0].campaign_prebuild,
       runs: length
     }
     + measures("dataset_wall"; map(.datasetBuildSeconds))
@@ -235,7 +255,8 @@ jq -s '
     + measures("effective_hashrate"; map(.effectiveHashrate))
     + measures("active_hashrate"; map(.averageHashrate))
     + measures("search_duty";
-        map(.searchSeconds / ((.sampledAt | fromdateiso8601) - (.startedAt | fromdateiso8601))))
+        # Both rates use the same nonce count. ISO timestamps lose subsecond precision.
+        map(if .averageHashrate > 0 then ([1, .effectiveHashrate / .averageHashrate] | min) else 0 end))
     + measures("nonces"; map(.nonces))
     + measures("peak_temperature"; map(.socTemperatureSessionPeakCelsius))
     + measures("dataset_activations"; map(.datasetActivations))
@@ -244,7 +265,7 @@ jq -s '
         map(.datasetWork.buildCommandWallSeconds - .datasetWork.buildCommandGPUSeconds))
     + measures("search_gpu_seconds"; map(.datasetWork.searchCommandGPUSeconds))
     + measures("search_gpu_busy_ratio";
-        map(.datasetWork.searchCommandGPUBusySeconds / .searchSeconds))
+        map(if .searchSeconds > 0 then .datasetWork.searchCommandGPUBusySeconds / .searchSeconds else 0 end))
     + measures("search_gpu_concurrency";
         map(if .datasetWork.searchCommandGPUBusySeconds > 0
             then .datasetWork.searchCommandGPUSeconds / .datasetWork.searchCommandGPUBusySeconds

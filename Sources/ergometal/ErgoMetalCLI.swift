@@ -163,10 +163,8 @@ enum ErgoMetalCLI {
         if heightInterval > 0, prebuildValue != "on" {
             throw CLIError.invalidArgument("--height-interval requires --prebuild on")
         }
+        let heightTransitions = heightInterval > 0 ? (duration - 1) / heightInterval : 0
         if prebuildValue == "on" {
-            let heightTransitions = heightInterval > 0
-                ? (duration - 1) / heightInterval
-                : 0
             let lastPrefetchHeight = UInt64(height) + UInt64(heightTransitions) + 1
             if lastPrefetchHeight > UInt64(UInt32.max) {
                 throw CLIError.invalidArgument(
@@ -180,7 +178,12 @@ enum ErgoMetalCLI {
             args: args, profile: profile,
             datasetKernel: datasetKernel,
             datasetScheduling: datasetScheduling,
-            searchKernel: searchKernel)
+            searchKernel: searchKernel) { device in
+                // The last planned pair is the largest. Check it before autotuning.
+                try device.validateDatasetCapacity(
+                    height: height + heightTransitions, tableSize: tableOverride,
+                    prebuild: prebuildValue == "on")
+            }
         let execution = tuning.resolved.configuration
         let batchSize = execution.batchNonces
         let prebuildBatchSize = execution.prebuildBatchNonces
@@ -214,6 +217,7 @@ enum ErgoMetalCLI {
         let stats = StatisticsStore(
             mode: .benchmark, profile: profileName, device: solver.info,
             autotuneMode: tuning.mode, tuning: tuning.resolved)
+        let environment = EnvironmentMonitor(store: stats)
         let writer = JSONLEventWriter(path: args.string("stats-file"))
         let server = StatisticsHTTPServer(store: stats)
         try server.start(bind: args.string("api-bind", default: "127.0.0.1:4078")!)
@@ -272,6 +276,7 @@ enum ErgoMetalCLI {
         let message = Blake2b256.hash(Array("ergometal-autolykos-v2-benchmark".utf8))
         let target = UInt256(limbs: [0x0000ffff] + [UInt32](repeating: .max, count: 7))
         var nonce: UInt64 = 0
+        environment.beginSearchWindow()
         let end = Date(timeIntervalSinceNow: Double(duration))
         var nextHeightAt = heightInterval > 0
             ? Date(timeIntervalSinceNow: Double(heightInterval))
@@ -392,6 +397,7 @@ enum ErgoMetalCLI {
         if let sample = statisticsAccumulator.flush() {
             sample.record(in: stats)
         }
+        environment.finish()
         solver.cancelPrefetch(waitUntilFinished: true)
         stats.updateDatasetWork(solver.datasetWorkMetrics())
         stats.update { $0.state = .stopped }
@@ -481,6 +487,7 @@ enum ErgoMetalCLI {
         let stats = StatisticsStore(
             mode: .mining, profile: profileName, device: solver.info,
             autotuneMode: tuning.mode, tuning: tuning.resolved)
+        let environment = EnvironmentMonitor(store: stats)
         let writer = JSONLEventWriter(path: args.string("stats-file"))
         let server = StatisticsHTTPServer(store: stats)
         try server.start(bind: args.string("api-bind", default: "127.0.0.1:4078")!)
@@ -494,6 +501,7 @@ enum ErgoMetalCLI {
                               password == "x" ? "" : password])
         coordinator.beforeStop = {
             solver.cancelPrefetch(waitUntilFinished: true)
+            environment.finish()
             stats.updateDatasetWork(solver.datasetWorkMetrics())
         }
         let userClient = try ErgoStratumClient(
@@ -575,6 +583,29 @@ enum ErgoMetalCLI {
         while !coordinator.isStopped, let job = coordinator.nextJob() {
             guard job.extraNoncePrefix.count + job.extraNonce2Size == 8 else {
                 coordinator.handle(.protocolError("pool extranonce layout is not 8 bytes")); continue
+            }
+
+            // An impossible request will not recover on the next template. Avoid
+            // waiting silently for another job after failing to allocate.
+            do {
+                try solver.info.validateDatasetCapacity(height: job.height, prebuild: false)
+                if prebuildEnabled, job.height < Int(UInt32.max) {
+                    do {
+                        try solver.info.validateDatasetCapacity(height: job.height, prebuild: true)
+                    } catch {
+                        guard requestedPrebuild == .auto else { throw error }
+                        prebuildEnabled = false
+                        writer.write(MinerEvent(
+                            sessionID: stats.snapshot().sessionID,
+                            type: "dataset_prefetch_disabled",
+                            fields: ["reason": error.localizedDescription]))
+                    }
+                }
+            } catch {
+                stats.update { $0.lastError = error.localizedDescription; $0.state = .failed }
+                writer.write(MinerEvent(sessionID: stats.snapshot().sessionID, type: "error",
+                                        fields: ["message": error.localizedDescription]))
+                throw error
             }
 
             if let preparedHeight = coldLookaheadHeight {

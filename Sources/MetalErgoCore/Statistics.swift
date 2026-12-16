@@ -217,6 +217,8 @@ public struct MinerSnapshot: Codable, Sendable {
     public var searchSeconds: Double
     public var reconnects: Int
     public var protocolErrors: Int
+    public var environment: RunEnvironment?
+    public var searchEnvironment: RunEnvironment?
     public var thermalState: String
     public var socTemperatureAverageCelsius: Double?
     public var socTemperatureMaximumCelsius: Double?
@@ -264,6 +266,12 @@ public extension MinerSnapshot {
             "dataset_prefetch_wait_seconds_total": String(datasetPrefetchWaitSecondsTotal),
             "prefetch_progress": String(prefetchProgress)
         ]
+        for (prefix, window) in [("system_", environment), ("search_system_", searchEnvironment)] {
+            if let window {
+                for (key, value) in window.fields { fields[prefix + key] = value }
+            }
+        }
+        fields["metal_recommended_working_set_bytes"] = device.map { String($0.recommendedWorkingSetBytes) }
         let workFields: [String: String] = [
             "dataset_cold_builds_completed_total": String(datasetWork.coldBuildsCompleted),
             "dataset_cold_builds_cancelled_total": String(datasetWork.coldBuildsCancelled),
@@ -443,6 +451,21 @@ public final class StatisticsStore: Sendable {
             }
             state.value.sampledAt = Date()
             state.value.thermalState = Self.thermalName
+        }
+    }
+
+    func recordEnvironment(_ reading: EnvironmentReading, beginSearch: Bool = false) {
+        state.withLock { state in
+            if state.value.environment == nil {
+                state.value.environment = RunEnvironment(reading)
+            } else {
+                state.value.environment?.record(reading)
+            }
+            if beginSearch {
+                state.value.searchEnvironment = RunEnvironment(reading)
+            } else {
+                state.value.searchEnvironment?.record(reading)
+            }
         }
     }
 
